@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>?</title>
+<style>
+:root{--bg:#14101c;--ink:#f4efe6;--acc:#ff8fa3}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);display:grid;place-items:center;font:16px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+main{display:grid;justify-items:center;gap:28px}
+button{width:min(56vw,240px);aspect-ratio:1;border-radius:50%;border:0;background:var(--acc);color:var(--bg);cursor:pointer;display:grid;place-items:center;box-shadow:0 0 0 0 rgba(255,143,163,.5);transition:transform .15s}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid var(--ink);outline-offset:6px}
+button.on{animation:pulse 1.6s ease-out infinite}
+button svg{width:38%;height:38%}
+.bar{width:min(70vw,320px);height:4px;border-radius:2px;background:rgba(244,239,230,.15);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+p{margin:0;opacity:.6;font-size:14px;min-height:1.4em;text-align:center;max-width:80vw}
+#hide{position:fixed;left:0;bottom:0;width:300px;height:80px;opacity:0;pointer-events:none;overflow:hidden}
+@keyframes pulse{to{box-shadow:0 0 0 28px rgba(255,143,163,0)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <button id="play" aria-label="Abspielen" disabled>
+    <svg viewBox="0 0 24 24" fill="currentColor" id="ico"><path d="M7 4.5v15l13-7.5z"/></svg>
+  </button>
+  <div class="bar"><i id="prog"></i></div>
+  <p id="msg">Lädt …</p>
+</main>
+<div id="hide" aria-hidden="true"><div id="embed"></div></div>
+<script>
+{
+  const TRACK = 'spotify:track:2ta32gI6EPiCgnrOXnslOm';
+  const btn = document.getElementById('play'), ico = document.getElementById('ico'),
+        prog = document.getElementById('prog'), msg = document.getElementById('msg');
+  const PLAY = '<path d="M7 4.5v15l13-7.5z"/>', PAUSE = '<path d="M6 4h4v16H6zM14 4h4v16h-4z"/>';
+  let ctrl = null, started = false;
+
+  window.onSpotifyIframeApiReady = api => {
+    api.createController(document.getElementById('embed'), {uri: TRACK, width: 300, height: 80}, c => {
+      ctrl = c;
+      c.addListener('ready', () => { btn.disabled = false; msg.textContent = 'Tippen zum Abspielen'; });
+      c.addListener('playback_update', e => {
+        const d = e.data; if (!d) return;
+        const playing = !d.isPaused && !d.isBuffering;
+        btn.classList.toggle('on', playing);
+        ico.innerHTML = d.isPaused ? PLAY : PAUSE;
+        btn.setAttribute('aria-label', d.isPaused ? 'Abspielen' : 'Pause');
+        if (d.duration) prog.style.width = (100 * d.position / d.duration) + '%';
+        if (playing) msg.textContent = '';
+      });
+    });
+  };
+
+  btn.addEventListener('click', () => {
+    if (!ctrl) return;
+    if (!started) { started = true; ctrl.play(); } else ctrl.togglePlay();
+  });
+
+  const s = document.createElement('script');
+  s.src = 'https://open.spotify.com/embed/iframe-api/v1';
+  s.async = true;
+  s.onerror = () => { msg.textContent = 'Konnte nicht laden.'; };
+  document.body.appendChild(s);
+}
+</script>
+</body>
+</html>
